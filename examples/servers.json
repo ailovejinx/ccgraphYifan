@@ -1,0 +1,14 @@
+{
+  "servers": [
+    {
+      "host": "dev-server",
+      "enabled": false
+    },
+    {
+      "host": "build-server",
+      "enabled": false,
+      "codexHome": "/srv/user/.codex",
+      "claudeConfigDir": "/srv/user/.claude"
+    }
+  ]
+}

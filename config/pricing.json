@@ -1,0 +1,23 @@
+{
+  "currency": "CNY",
+  "perMillionTokens": {
+    "gpt-6-astra-joybuilder": {
+      "inputTokens": 70,
+      "outputTokens": 350,
+      "cacheCreationTokens": 87.5,
+      "cacheReadTokens": 7
+    },
+    "6.1": {
+      "inputTokens": 14,
+      "outputTokens": 70,
+      "cacheCreationTokens": 17.5,
+      "cacheReadTokens": 0.7
+    },
+    "6.0": {
+      "inputTokens": 14,
+      "outputTokens": 70,
+      "cacheCreationTokens": 17.5,
+      "cacheReadTokens": 1.4
+    }
+  }
+}

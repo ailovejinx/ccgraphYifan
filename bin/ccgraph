@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+
+import { spawnSync } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { applyJdPricing, pricingPath } from '../lib/pricing.mjs';
+import { collectReports, configPath, manageServers } from '../lib/sources.mjs';
+
+const args = process.argv.slice(2);
+if (args.length === 1 && ['help', '--help', '-h'].includes(args[0])) {
+  console.log(`ccgraph — 本地 + 多服务器用量与成本统计
+
+用法：
+  ccgraph [YYYYMMDD | YYYY-MM-DD] [--local]
+  ccgraph servers [list | add HOST | remove HOST | enable HOST | disable HOST]
+  ccgraph help | --help | -h
+
+统计示例：
+  ccgraph                          今天：本地 + 所有启用的服务器
+  ccgraph 20261001                  从 2026-10-01 至今（也支持 2026-10-01）
+  ccgraph --local                   本次只统计本地，不连接服务器或读取远端缓存
+  ccgraph 20261001 --local          从指定日期至今，只统计本地
+
+服务器管理（HOST 建议使用 ~/.ssh/config 中的主机别名）：
+  ccgraph servers                  查看服务器列表（等同于 servers list）
+  ccgraph servers add HOST         添加服务器，下次运行即参与统计
+  ccgraph servers remove HOST      删除服务器，下次运行不再统计
+  ccgraph servers disable HOST     暂停统计，保留配置
+  ccgraph servers enable HOST      恢复统计
+  例如：ccgraph servers add dev-server
+
+配置：
+  当前服务器配置：${configPath}
+  默认路径：~/.config/ccgraph/servers.json，可直接编辑，下次运行生效。
+  切换列表：CCGRAPH_CONFIG=/path/to/servers.json ccgraph
+  格式：{"servers":[{"host":"dev-server","enabled":true}]}
+  enabled 默认 true；可选 codexHome、claudeConfigDir 指定远端日志根目录。
+  默认读取远端 ~/.codex 和 ~/.claude；Claude projects 不存在时尝试 ~/.config/claude。
+  自定义路径支持绝对路径、~/ 和 HOME 相对路径，不支持空格、.. 或 shell 特殊字符。
+
+同步与故障处理：
+  远端只需 SSH 和 rsync，无需安装 Node、ccusage 或 ccgraph。
+  SSH 使用本机密钥和主机信任配置，不交互询问密码，不跳过指纹检查。
+  远端统计 Codex / Claude Code；本地统计 ccusage 检出的全部工具。
+  日志按服务器隔离缓存并增量同步，不混入本地原始会话，不修改远端日志。
+  缓存目录：~/.cache/ccgraph/servers/（日志可能含对话内容，请勿共享）。
+  首次会下载历史日志，日期参数仅过滤统计范围；删除或停用服务器不删除缓存。
+  同步或解析失败会跳过该服务器并提示汇总不完整，不使用旧缓存。
+  本地读取失败或配置有误则报错退出；--local 可绕过服务器配置。
+  同一会话复制到多台机器，或同一机器配置多个别名，可能重复统计。
+
+计价：
+  当前价格配置：${pricingPath}，修改后下次生效。
+  GPT-6 / 6.0 / 6.1 及配置的别名按 JD 人民币价格估算；其他模型单列美元估算。
+  历史日期也按当前价格重算；Token 总量包含所有模型，不混加人民币与美元成本。`);
+  process.exit(0);
+}
+
+if (args[0] === 'servers') {
+  try {
+    manageServers(args.slice(1));
+  } catch (error) {
+    console.error(`ccgraph: ${error.message}`);
+    process.exit(2);
+  }
+  process.exit(0);
+}
+
+const localOnly = args.includes('--local');
+const dateArgs = args.filter(arg => arg !== '--local');
+
+const now = new Date();
+const today = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+const since = dateArgs[0] ?? today;
+const normalized = since.replace(/-/g, '');
+const parsed = new Date(`${normalized.slice(0, 4)}-${normalized.slice(4, 6)}-${normalized.slice(6, 8)}T00:00:00Z`);
+if (dateArgs.length > 1 || args.length - dateArgs.length > 1 || !/^(\d{8}|\d{4}-\d{2}-\d{2})$/.test(since)
+    || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10).replace(/-/g, '') !== normalized) {
+  console.error('ccgraph: 日期无效，请使用 YYYYMMDD 或 YYYY-MM-DD。');
+  process.exit(2);
+}
+
+const binDirectory = dirname(fileURLToPath(import.meta.url));
+let pricedReport;
+try {
+  const require = createRequire(import.meta.url);
+  let ccusagePath;
+  try {
+    ccusagePath = require.resolve('ccusage/src/cli.js');
+  } catch (error) {
+    if (error.code === 'MODULE_NOT_FOUND') throw new Error('未安装项目依赖，请在项目目录运行 npm ci。');
+    throw error;
+  }
+  const { report, sources, skipped } = collectReports(ccusagePath, since, localOnly);
+  pricedReport = JSON.stringify(applyJdPricing(report));
+  console.log(`统计来源：${sources.map(source => `${source.name}（${source.tokens.toLocaleString('en-US')} tokens）`).join(' + ')}`);
+  if (skipped.length) console.log(`⚠ 未计入：${skipped.join('、')}；以下为不完整汇总。`);
+} catch (error) {
+  console.error(`ccgraph: ${error.message}`);
+  process.exit(1);
+}
+
+const graph = spawnSync(process.execPath, [resolve(binDirectory, '../lib/graph.js')], {
+  input: pricedReport,
+  encoding: 'utf8',
+  timeout: 5_000,
+  killSignal: 'SIGKILL',
+  stdio: ['pipe', 'inherit', 'inherit'],
+});
+if (graph.error) console.error(`ccgraph: ${graph.error.message}`);
+process.exit(graph.status ?? 1);

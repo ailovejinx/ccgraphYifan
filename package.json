@@ -1,0 +1,32 @@
+{
+  "name": "ccgraph",
+  "version": "0.1.0",
+  "private": true,
+  "description": "本地与多台 SSH 服务器的编码助手用量图表及自定义 JD 成本统计",
+  "type": "module",
+  "bin": {
+    "ccgraph": "bin/ccgraph"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "config/pricing.json",
+    "examples/servers.json",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "start": "node bin/ccgraph",
+    "check": "node --check bin/ccgraph && node --check lib/sources.mjs && node --check lib/pricing.mjs && node --check lib/graph.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "dependencies": {
+    "ccusage": "20.0.18"
+  }
+}
