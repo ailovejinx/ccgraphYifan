@@ -115,7 +115,7 @@ CCGRAPH_CONFIG=/path/to/servers.json ccgraph servers add dev-server
 
 项目使用 `config/pricing.json`，所有来源统一按该配置计价。`ccgraph help` 会显示当前实际文件路径；全局安装后该路径位于安装包中，不是旧版的 `~/.local/lib/ccgraph/pricing.json`。
 
-内置配置保留本地版本中的用户提供价格，**不是实时官方报价**。单位为人民币元 / 百万 Token：
+内置配置包含用户提供的历史价格，以及 2026-11-25 核对的 JoyMaaS 价目。单位为人民币元 / 百万 Token。历史价格如下：
 
 | 模型或版本 | 输入 | 输出 | 缓存写入 | 缓存命中 |
 | --- | ---: | ---: | ---: | ---: |
@@ -123,6 +123,8 @@ CCGRAPH_CONFIG=/path/to/servers.json ccgraph servers add dev-server
 | 6.1 | 14 | 70 | 17.5 | 0.7 |
 | 6.0 | 14 | 70 | 17.5 | 1.4 |
 
+- Gemini 4 Argon、Seed 2.1 Lite、Qwen 3.8 Omni Flash、GPT 6.2 Sol / Astra、DeepSeek V4 Pro 0813 按 [JoyMaaS 价目表](https://joyspace.jd.com/sheets/QTwdCS2v14hHRdQ53lbj) 的完整调用名匹配。
+- 汇总只含各类 Token 总量，估算采用标准输入/输出档、GPT 6.2 短输入与 30 分钟缓存写入、DeepSeek 低峰价。Seed 音频、批量和 Fast 的精确金额需要更细的计费记录。
 - 优先匹配完整模型名，忽略大小写；随后按 GPT-6.1、GPT-6.0、GPT-6 及连字符延伸的别名匹配。
 - 按模型名匹配，不判断实际网关；同名官方调用也会按此配置估算。
 - 成本为各类 Token 数乘对应单价后相加，再除以 1,000,000；使用 ccusage 输出的 Token 分类，不重复计入缓存命中。

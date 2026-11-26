@@ -18,6 +18,46 @@
       "outputTokens": 70,
       "cacheCreationTokens": 17.5,
       "cacheReadTokens": 1.4
+    },
+    "ge-4-ar-a": {
+      "inputTokens": 14.0,
+      "outputTokens": 70.0,
+      "cacheReadTokens": 0.7
+    },
+    "doubao-seed-2-1-lite-260915-a": {
+      "inputTokens": 0.8,
+      "outputTokens": 2.7,
+      "cacheCreationTokens": 0.017,
+      "cacheReadTokens": 0.16
+    },
+    "qwen-3.8-omni-flash-a": {
+      "inputTokens": 0.8,
+      "outputTokens": 2.7,
+      "cacheReadTokens": 0.1
+    },
+    "gt-6.2-sol-a": {
+      "inputTokens": 14.0,
+      "outputTokens": 70.0,
+      "cacheCreationTokens": 17.5,
+      "cacheReadTokens": 0.7
+    },
+    "gt-6.2-as-a": {
+      "inputTokens": 56.0,
+      "outputTokens": 280.0,
+      "cacheCreationTokens": 70.0,
+      "cacheReadTokens": 2.8
+    },
+    "deepseek-v4-pro-0813": {
+      "inputTokens": 4.5,
+      "outputTokens": 13.5,
+      "cacheReadTokens": 0.15
+    },
+    "jd/deepseek-v4-pro-0813": {
+      "inputTokens": 4.5,
+      "outputTokens": 13.5,
+      "cacheReadTokens": 0.15
     }
-  }
+  },
+  "joyMaaSPriceSource": "https://joyspace.jd.com/sheets/QTwdCS2v14hHRdQ53lbj",
+  "joyMaaSPriceCheckedOn": "2026-11-25"
 }
